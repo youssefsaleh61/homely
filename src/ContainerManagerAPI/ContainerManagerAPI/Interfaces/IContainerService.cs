@@ -5,7 +5,10 @@ namespace ContainerManagerAPI.Interfaces
 {
     public interface IContainerService
     {
-        Task<StartImageResponseDTO> StartImageAsync(StartImageRequestDTO startImageRequest);
-        Task<GetImagesResponseDTO> GetImagesAsync();
+        Task<CreateImageResponse> CreateImageAsync(CreateImageRequest request);
+        Task<GetImagesResponse> GetImagesAsync();
+        Task<StartImageResponse> StartImageAsync(StartImageRequest request);
+        Task<StopImageResponse> StopImageAsync(StopImageRequest request);
+        Task ShowContainerLogsAsync(ShowContainerLogsRequest request, Stream outputStream, CancellationToken cancellationToken);
     }
 }

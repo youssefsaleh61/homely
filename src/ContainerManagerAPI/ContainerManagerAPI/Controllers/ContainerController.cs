@@ -18,19 +18,55 @@ namespace ContainerManagerAPI.Controllers
         }
 
         [HttpGet]
-        public async Task<ActionResult<GetImagesResponseDTO>> GetImages() 
+        public async Task<ActionResult<GetImagesResponse>> GetImages() 
         {
-            GetImagesResponseDTO response = await _containerService.GetImagesAsync();
-            _logger.LogInformation($"{response.names} sent to user.");
+            GetImagesResponse response = await _containerService.GetImagesAsync();
+            _logger.LogInformation($"{response.Names} sent to user.");
+            return Ok(response);
+        }
+        [HttpPost]
+        [Route("create")]
+        public async Task<ActionResult<CreateImageResponse>> CreateImage([FromBody] CreateImageRequest request)
+        {
+            CreateImageResponse response = await _containerService.CreateImageAsync(request);
+            _logger.LogInformation("Created a container for the image {ImageName}", request.ImageName);
             return Ok(response);
         }
         [HttpPost]
         [Route("start")]
-        public async Task<ActionResult<StartImageResponseDTO>> StartImage([FromBody] StartImageRequestDTO request)
+        public async Task<ActionResult<StartImageResponse>> StartImage([FromBody] StartImageRequest request)
         {
-            StartImageResponseDTO response = await _containerService.StartImageAsync(request);
-            _logger.LogInformation("Created a container for the image {ImageName}", request.imageName);
+            StartImageResponse response = await _containerService.StartImageAsync(request);
+            _logger.LogInformation("Started container {ContainerName}", request.ContainerId);
             return Ok(response);
+        }
+        [HttpPost]
+        [Route("stop")]
+        public async Task<ActionResult<StopImageResponse>> StopImage([FromBody] StopImageRequest request)
+        {
+            StopImageResponse response = await _containerService.StopImageAsync(request);
+            _logger.LogInformation("Stopped container {ContainerName}", request.ContainerId);
+            return Ok(response);
+        }
+        [HttpGet]
+        [Route("logs/{request}")]
+        public async Task ShowContainerLogs(string request, CancellationToken ct)
+        {
+            Response.ContentType = "text/event-stream";
+            Response.Headers.CacheControl = "no-cache";
+            Response.Headers.Connection = "keep-alive";
+            await Response.Body.FlushAsync(ct);
+            try
+            {
+                await _containerService.ShowContainerLogsAsync(new ShowContainerLogsRequest
+                {
+                    ContainerId = request
+                }, Response.Body, ct);
+            }
+            catch (TaskCanceledException)
+            {
+
+            }
         }
     }
 }
