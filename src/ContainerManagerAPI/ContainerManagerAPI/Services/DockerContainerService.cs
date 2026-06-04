@@ -6,6 +6,8 @@ using Docker.DotNet.Models;
 using System.Formats.Asn1;
 using System.Runtime.CompilerServices;
 using System.Text;
+using System.Text.Json;
+using System.Text.Unicode;
 
 namespace ContainerManagerAPI.Services
 {
@@ -72,5 +74,54 @@ namespace ContainerManagerAPI.Services
             var sseWriter = new SseStreamWriter(outputStream, cancellationToken);
             await result.CopyOutputToAsync(Stream.Null, sseWriter, sseWriter, cancellationToken);
         }
+        public async Task ShowContainerStatsAsync(ShowContainerStatsRequest request, Stream responseStream, CancellationToken ct)
+        {
+            // A semaphore ensures only one thread writes to the network stream at a time
+            var semaphore = new SemaphoreSlim(1, 1);
+
+            var dockerProgress = new Progress<ContainerStatsResponse>(async stats =>
+            {
+                try
+                {
+                    // Wait our turn to write to the stream
+                    await semaphore.WaitAsync(ct);
+
+                    // 1. Serialize the data
+                    string jsonPayload = JsonSerializer.Serialize(new ShowContainerStatsResponse().MapToBasicStats(stats));
+
+                    // 2. Format as an SSE message
+                    string sseMessage = $"data: {jsonPayload}\n\n";
+                    byte[] messageBytes = Encoding.UTF8.GetBytes(sseMessage);
+
+                    // 3. Write and flush to the client
+                    await responseStream.WriteAsync(messageBytes, ct);
+                    await responseStream.FlushAsync(ct);
+                }
+                catch (Exception)
+                {
+                    // Catching disconnections or cancellations inside the event
+                }
+                finally
+                {
+                    semaphore.Release();
+                }
+            });
+
+            try
+            {
+                // This keeps the connection open and pushes updates to dockerProgress until 'ct' is canceled
+                await _client.Containers.GetContainerStatsAsync(
+                    request.ContainerId,
+                    new ContainerStatsParameters { Stream = true },
+                    dockerProgress,
+                    ct
+                );
+            }
+            catch (OperationCanceledException)
+            {
+                // Normal exit when user disconnects
+            }
+        }
+
     }
 }

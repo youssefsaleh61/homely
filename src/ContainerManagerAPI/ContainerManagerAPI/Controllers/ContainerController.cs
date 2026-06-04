@@ -68,5 +68,25 @@ namespace ContainerManagerAPI.Controllers
 
             }
         }
+        [HttpGet]
+        [Route("stats/{request}")]
+        public async Task ShowContainerStats(string request, CancellationToken ct)
+        {
+            Response.ContentType = "text/event-stream";
+            Response.Headers.CacheControl = "no-cache";
+            Response.Headers.Connection = "keep-alive";
+            await Response.Body.FlushAsync(ct);
+            try
+            {
+                await _containerService.ShowContainerStatsAsync(new ShowContainerStatsRequest
+                {
+                    ContainerId = request
+                }, Response.Body, ct);
+            }
+            catch (TaskCanceledException)
+            {
+
+            }
+        }
     }
 }

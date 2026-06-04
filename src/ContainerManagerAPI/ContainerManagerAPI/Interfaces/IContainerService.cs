@@ -10,5 +10,6 @@ namespace ContainerManagerAPI.Interfaces
         Task<StartImageResponse> StartImageAsync(StartImageRequest request);
         Task<StopImageResponse> StopImageAsync(StopImageRequest request);
         Task ShowContainerLogsAsync(ShowContainerLogsRequest request, Stream outputStream, CancellationToken cancellationToken);
+        Task ShowContainerStatsAsync(ShowContainerStatsRequest request, Stream outputStream, CancellationToken cancellationToken);
     }
 }
