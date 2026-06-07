@@ -9,7 +9,7 @@ builder.Services.AddControllers();
 // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
-builder.Services.AddSingleton<IContainerService, DockerContainerService>();
+builder.Services.AddScoped<IContainerService, DockerContainerService>();
 
 var app = builder.Build();
 

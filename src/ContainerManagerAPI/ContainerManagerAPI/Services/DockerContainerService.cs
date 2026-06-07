@@ -13,11 +13,13 @@ namespace ContainerManagerAPI.Services
 {
     public class DockerContainerService : IContainerService
     {
+        ILogger<DockerContainerService> _logger;
         DockerClient _client;
-        public DockerContainerService()
+        public DockerContainerService(ILogger<DockerContainerService> logger)
         {
             DockerClientConfiguration dockerClientConfiguration = new DockerClientConfiguration();
             _client = dockerClientConfiguration.CreateClient();
+            _logger = logger;
         }
 
         public async Task<CreateImageResponse> CreateImageAsync(CreateImageRequest request)
@@ -64,6 +66,7 @@ namespace ContainerManagerAPI.Services
         }
         public async Task ShowContainerLogsAsync(ShowContainerLogsRequest request, Stream outputStream, CancellationToken cancellationToken)
         {
+            _logger.LogInformation("User is attempting to read logs of container {ContainerId}", request.ContainerId);
             var result = await _client.Containers.GetContainerLogsAsync(request.ContainerId, false, new ContainerLogsParameters
             {
                 Follow = true,
@@ -76,34 +79,35 @@ namespace ContainerManagerAPI.Services
         }
         public async Task ShowContainerStatsAsync(ShowContainerStatsRequest request, Stream responseStream, CancellationToken ct)
         {
+            _logger.LogInformation("User is attempting to read stats of container {ContainerId}", request.ContainerId);
             // A semaphore ensures only one thread writes to the network stream at a time
             var semaphore = new SemaphoreSlim(1, 1);
+
+            var sseWriter = new SseStreamWriter(responseStream, ct);
 
             var dockerProgress = new Progress<ContainerStatsResponse>(async stats =>
             {
                 try
                 {
-                    // Wait our turn to write to the stream
+                    // If this throws due to cancellation, finally block is NOT executed
                     await semaphore.WaitAsync(ct);
 
-                    // 1. Serialize the data
-                    string jsonPayload = JsonSerializer.Serialize(new ShowContainerStatsResponse().MapToBasicStats(stats));
-
-                    // 2. Format as an SSE message
-                    string sseMessage = $"data: {jsonPayload}\n\n";
-                    byte[] messageBytes = Encoding.UTF8.GetBytes(sseMessage);
-
-                    // 3. Write and flush to the client
-                    await responseStream.WriteAsync(messageBytes, ct);
-                    await responseStream.FlushAsync(ct);
+                    try
+                    {
+                        // 1. Serialize the data
+                        string jsonPayload = JsonSerializer.Serialize(new ShowContainerStatsResponse().MapToBasicStats(stats));
+                        byte[] sseBytes = Encoding.UTF8.GetBytes($"data: {jsonPayload.TrimEnd('\r', '\n')}\n\n");
+                        await sseWriter.WriteAsync(sseBytes, 0, sseBytes.Length, ct);
+                        _logger.LogInformation(jsonPayload);
+                    }
+                    finally
+                    {
+                        semaphore.Release();
+                    }
                 }
                 catch (Exception)
                 {
                     // Catching disconnections or cancellations inside the event
-                }
-                finally
-                {
-                    semaphore.Release();
                 }
             });
 
