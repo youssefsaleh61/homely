@@ -96,7 +96,7 @@ namespace ContainerManagerAPI.Services
                     {
                         // 1. Serialize the data
                         string jsonPayload = JsonSerializer.Serialize(new ShowContainerStatsResponse().MapToBasicStats(stats));
-                        byte[] sseBytes = Encoding.UTF8.GetBytes($"data: {jsonPayload.TrimEnd('\r', '\n')}\n\n");
+                        byte[] sseBytes = Encoding.UTF8.GetBytes($"{jsonPayload.TrimEnd('\r', '\n')}\n\n");
                         await sseWriter.WriteAsync(sseBytes, 0, sseBytes.Length, ct);
                         _logger.LogInformation(jsonPayload);
                     }
