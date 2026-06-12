@@ -22,7 +22,7 @@ namespace ContainerManagerAPI.Services
             _logger = logger;
         }
 
-        public async Task<CreateImageResponse> CreateImageAsync(CreateImageRequest request)
+        public async Task<ContainerManagerAPI.Models.DTOs.CreateContainerResponse> CreateContainerAsync(CreateContainerRequest request)
         {
             var container = await _client.Containers.CreateContainerAsync(new CreateContainerParameters
             {
@@ -32,33 +32,33 @@ namespace ContainerManagerAPI.Services
             var name = await _client.Containers.InspectContainerAsync(container.ID);
 
 
-            return new CreateImageResponse { ImageId = name.Name };
+            return new ContainerManagerAPI.Models.DTOs.CreateContainerResponse { ContainerId = name.ID };
         }
-        public async Task<GetImagesResponse> GetImagesAsync()
+        public async Task<GetContainersResponse> GetContainersAsync()
         {
-            List<ImagesListResponse> imageList = (await _client.Images.ListImagesAsync(new ImagesListParameters())).ToList();
-            var imageNames = imageList.Select(image => image.RepoTags.ToList()).ToList();
-            GetImagesResponse response = new GetImagesResponse
+            List<ContainerListResponse> containerList = (await _client.Containers.ListContainersAsync(new ContainersListParameters { All = true })).ToList();
+            var containerNames = containerList.Select(container => container.Names.Select(name => name.TrimStart('/')).ToList()).ToList();
+            GetContainersResponse response = new GetContainersResponse
             {
-                Names = imageNames
+                Containers = containerNames
             };
             
             return response;
         }
 
-        public async Task<StartImageResponse> StartImageAsync(StartImageRequest request)
+        public async Task<StartContainerResponse> StartContainerAsync(StartContainerRequest request)
         {
             var result = await _client.Containers.StartContainerAsync(request.ContainerId, new ContainerStartParameters { } );
-            StartImageResponse response = new StartImageResponse
+            StartContainerResponse response = new StartContainerResponse
             {
                 Success = result
             };
             return response;
         }
-        public async Task<StopImageResponse> StopImageAsync(StopImageRequest request)
+        public async Task<StopContainerResponse> StopContainerAsync(StopContainerRequest request)
         {
             var result = await _client.Containers.StopContainerAsync(request.ContainerId, new ContainerStopParameters { });
-            StopImageResponse response = new StopImageResponse
+            StopContainerResponse response = new StopContainerResponse
             {
                 Success = result
             };
