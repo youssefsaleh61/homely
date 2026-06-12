@@ -1,0 +1,88 @@
+/* Terminal Window Container */
+.terminal-container {
+    width: 100%;
+    max-width: 800px;
+    margin: 20px auto;
+    background-color: #1e1e1e;
+    border-radius: 6px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+    overflow: hidden;
+    font-family: 'Courier New', Courier, monospace;
+}
+
+/* Top bar simulating a Mac/Linux window */
+.terminal-header {
+    background-color: #323232;
+    padding: 10px;
+    display: flex;
+    align-items: center;
+    position: relative;
+}
+
+.terminal-button {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    display: inline-block;
+    margin-right: 8px;
+}
+.close { background-color: #ff5f56; }
+.minimize { background-color: #ffbd2e; }
+.maximize { background-color: #27c93f; }
+
+.terminal-title {
+    color: #bcbcbc;
+    font-size: 13px;
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+}
+
+/* Terminal Body & Custom Scrollbar */
+.terminal-body {
+    /* 1. CRITICAL: The box must have a fixed boundary */
+    height: 400px;         /* Or max-height: 400px; */
+    
+    /* 2. CRITICAL: Tell the browser to cut off text and create a scroll wheel */
+    overflow-y: auto;      /* Do not use 'visible' */
+    
+    /* Styling rules */
+    background-color: #1e1e1e;
+    padding: 15px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    overscroll-behavior: contain; 
+}
+/* Custom Scrollbar styling */
+.terminal-body::-webkit-scrollbar {
+    width: 8px;
+}
+
+.terminal-body::-webkit-scrollbar-track {
+    background: #1e1e1e; 
+}
+ 
+.terminal-body::-webkit-scrollbar-thumb {
+    background: #424242; 
+    border-radius: 4px;
+}
+
+.terminal-body::-webkit-scrollbar-thumb:hover {
+    background: #4f4f4f; 
+}
+
+/* Individual Log Lines */
+.terminal-line {
+    color: #f1f1f1;
+    font-size: 14px;
+    line-height: 1.4;
+    white-space: pre-wrap; /* Keeps formatting/spacing intact */
+    word-break: break-all;
+}
+
+.terminal-prompt {
+    color: #35b376; /* Green prompt symbol */
+    font-weight: bold;
+    user-select: none; /* Prevents selecting the '$' when copying logs */
+}

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import reactLogo from './assets/react.svg'
 import viteLogo from './assets/vite.svg'
 import heroImg from './assets/hero.png'
@@ -7,6 +7,14 @@ import ContainerCard from './ContainerCard'
 
 function App() {
   const [count, setCount] = useState(0)
+  const [containers, setContainers] = useState<string[][]>([])
+
+  useEffect(() => {
+    fetch('http://localhost:5046/api/containers')
+      .then(response => response.json())
+      .then(data => setContainers(data.containers ?? []))
+      .catch(error => console.error('Error fetching containers:', error));
+  }, [])
 
   return (
     <>
@@ -29,7 +37,11 @@ function App() {
         >
           Count is {count}
         </button>
-        <ContainerCard name='stoic_cori'/>
+        <div>
+          {containers.map(([containerName]) => (
+            <ContainerCard key={containerName} name={containerName} />
+          ))}
+        </div>
       </section>
     </>
   )
